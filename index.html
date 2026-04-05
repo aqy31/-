@@ -2,93 +2,118 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>محول الأسماء المسماري - التوثيق الرقمي</title>
+    <title>منصة التوثيق الرقمي - المسمارية</title>
     <style>
+        /* إضافة الخطوط الخاصة بك هنا */
+        @font-face {
+            font-family: 'Assyrian';
+            src: url('AssyrianFont.ttf'); 
+        }
+        @font-face {
+            font-family: 'Babylonian';
+            src: url('BabylonianFont.ttf');
+        }
+
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: #f4f1ea; /* لون خلفية يشبه الورق القديم */
+            background-color: #e9ecef; 
             color: #333; 
             text-align: center; 
-            padding: 50px; 
+            padding: 40px; 
         }
         .container { 
             background: #fff; 
             padding: 30px; 
-            border-radius: 10px; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+            border-radius: 12px; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
             max-width: 600px; 
             margin: 0 auto; 
-            border-top: 5px solid #d35400; /* لون طيني مائل لآثار الرافدين */
+            border-top: 6px solid #8e44ad;
         }
-        h1 { color: #d35400; }
-        input[type="text"] { 
+        h1 { color: #2c3e50; }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input[type="text"], select { 
             padding: 12px; 
-            width: 80%; 
-            font-size: 18px; 
-            border: 2px solid #ccc; 
-            border-radius: 5px; 
-            margin-bottom: 20px; 
-            text-align: center;
-        }
-        button { 
-            padding: 10px 20px; 
             font-size: 16px; 
-            background-color: #d35400; 
+            border: 2px solid #ccc; 
+            border-radius: 6px; 
+            outline: none;
+        }
+        input[type="text"] { width: 60%; }
+        select { width: 35%; cursor: pointer; }
+        
+        button { 
+            padding: 12px 25px; 
+            font-size: 16px; 
+            background-color: #2c3e50; 
             color: white; 
             border: none; 
-            border-radius: 5px; 
+            border-radius: 6px; 
             cursor: pointer; 
             margin: 5px; 
             transition: 0.3s;
-        }
-        button:hover { background-color: #e67e22; }
-        .result-box { 
-            margin-top: 30px; 
-            padding: 20px; 
-            background: #f9f9f9; 
-            border-radius: 5px; 
-            border: 2px dashed #ccc; 
-        }
-        .cuneiform-text { 
-            font-size: 50px; 
-            margin: 15px 0; 
-            color: #2c3e50; 
-        }
-        .syllables-text { 
-            font-size: 20px; 
-            color: #7f8c8d; 
-            direction: ltr; 
             font-weight: bold;
         }
-        /* هذا الكانفاس مخفي، نستخدمه خلف الكواليس لرسم الصورة */
+        button:hover { background-color: #1a252f; transform: translateY(-2px); }
+        .btn-download { background-color: #e67e22; }
+        .btn-download:hover { background-color: #d35400; }
+
+        .result-box { 
+            margin-top: 25px; 
+            padding: 25px; 
+            background: #fdfbf7; 
+            border-radius: 8px; 
+            border: 1px solid #e0dcd3; 
+        }
+        .cuneiform-text { 
+            font-size: 60px; 
+            margin: 20px 0; 
+            color: #2c3e50; 
+            /* الخط الافتراضي قبل الاختيار */
+            font-family: 'Assyrian', sans-serif; 
+        }
+        .syllables-text { 
+            font-size: 22px; 
+            color: #c0392b; 
+            direction: ltr; 
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
         canvas { display: none; } 
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>محول الأسماء المسماري</h1>
-        <p>أدخل أحد الأسماء المدعومة في هذه النسخة التجريبية:<br> <b>(عبدالرحمن، محمد، احمد، علي، عمر، نور)</b></p>
+        <h1>مُوَلِّد الأسماء المسمارية</h1>
+        <p>اختر الخط واكتب اسماً (الأسماء المدعومة للتجربة: عبدالرحمن، محمد، احمد، علي، عمر، نور)</p>
         
-        <input type="text" id="arabicName" placeholder="اكتب الاسم هنا...">
-        <br>
-        <button onclick="translateToCuneiform()">تحويل إلى مسماري</button>
+        <div class="controls">
+            <input type="text" id="arabicName" placeholder="اكتب الاسم هنا...">
+            <select id="fontSelector" onchange="updateFont()">
+                <option value="Assyrian">الخط الآشوري</option>
+                <option value="Babylonian">الخط البابلي</option>
+            </select>
+        </div>
+        
+        <button onclick="translateToCuneiform()">توليد النص</button>
         
         <div id="resultArea" class="result-box" style="display:none;">
-            <h3>التحليل الصوتي (المقاطع):</h3>
             <div id="syllablesResult" class="syllables-text"></div>
-            
-            <h3>النص المسماري:</h3>
             <div id="cuneiformResult" class="cuneiform-text"></div>
             
             <button onclick="copyText()">نسخ النص 📋</button>
-            <button onclick="downloadPNG()">تحميل كصورة PNG 🖼️</button>
+            <button class="btn-download" onclick="downloadPNG()">تحميل البطاقة الرقمية 🖼️</button>
         </div>
     </div>
 
-    <canvas id="exportCanvas" width="800" height="400"></canvas>
+    <canvas id="exportCanvas" width="1000" height="600"></canvas>
 
     <script>
-        // 1. قاموس يربط المقاطع اللاتينية بالرموز المسمارية الحقيقية
         const cuneiformMap = {
             "ah": "𒄴", "ma": "𒈠", "ad": "𒀜",
             "mu": "𒈬", "ha": "𒄩", "am": "𒄠",
@@ -98,7 +123,6 @@
             "nu": "𒉡", "ur": "𒌫"
         };
 
-        // 2. خوارزمية التقطيع المبرمجة (عينة للأسماء التجريبية)
         const nameToSyllables = {
             "احمد": ["ah", "ma", "ad"],
             "محمد": ["mu", "ha", "am", "ma", "ad"],
@@ -110,63 +134,89 @@
 
         let currentCuneiform = "";
 
+        function updateFont() {
+            let selectedFont = document.getElementById('fontSelector').value;
+            document.getElementById('cuneiformResult').style.fontFamily = selectedFont + ", sans-serif";
+        }
+
         function translateToCuneiform() {
             let name = document.getElementById('arabicName').value.trim();
             let syllables = nameToSyllables[name];
 
             if (!syllables) {
-                alert("للأسف هذا الاسم غير موجود في القاموس التجريبي المصغر. جرب كتابة: عبدالرحمن، محمد، احمد، نور.");
+                alert("الاسم غير موجود في القاموس التجريبي.");
                 return;
             }
 
-            // عرض المقاطع اللاتينية
-            let syllablesStr = syllables.join(" - ");
+            let syllablesStr = syllables.join(" - ").toUpperCase();
             document.getElementById('syllablesResult').innerText = syllablesStr;
 
-            // تحويل المقاطع إلى مسماري
             currentCuneiform = syllables.map(s => cuneiformMap[s]).join(" ");
             document.getElementById('cuneiformResult').innerText = currentCuneiform;
 
-            // إظهار المربع الخاص بالنتائج
             document.getElementById('resultArea').style.display = 'block';
+            updateFont(); // تحديث الخط فوراً
         }
 
-        // دالة نسخ النص
         function copyText() {
             navigator.clipboard.writeText(currentCuneiform).then(() => {
-                alert("تم نسخ النص المسماري بنجاح! يمكنك لصقه في أي مكان.");
+                alert("تم النسخ بنجاح!");
             });
         }
 
-        // دالة توليد وتحميل الصورة (التقنية التي تحدثنا عنها)
         function downloadPNG() {
             const canvas = document.getElementById('exportCanvas');
             const ctx = canvas.getContext('2d');
+            let selectedFont = document.getElementById('fontSelector').value;
 
-            // تلوين الخلفية بلون مقارب للورق أو الطين الفاتح
-            ctx.fillStyle = "#f4f1ea";
+            // 1. رسم خلفية متدرجة أنيقة (تشبه العرض المتحفي الرقمي)
+            let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, "#1e272e");
+            gradient.addColorStop(1, "#2f3640");
+            ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // إضافة إطار جمالي للصورة
-            ctx.strokeStyle = "#d35400";
-            ctx.lineWidth = 10;
-            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+            // 2. رسم إطار داخلي ذهبي/نحاسي
+            ctx.strokeStyle = "#c0392b";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+            ctx.strokeStyle = "#e67e22";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(50, 50, canvas.width - 100, canvas.height - 100);
 
-            // كتابة النص المسماري في المنتصف
-            ctx.fillStyle = "#2c3e50";
-            ctx.font = "80px sans-serif";
+            // 3. كتابة ترويسة التوثيق الرقمي
+            ctx.fillStyle = "#95a5a6";
+            ctx.font = "24px 'Segoe UI', Tahoma, sans-serif";
             ctx.textAlign = "center";
+            ctx.fillText("سِجِلّ التوثيق الرقمي للمسماريات", canvas.width / 2, 100);
+
+            // 4. كتابة النص المسماري بالخط الذي اختاره المستخدم مع تأثير ظل
+            ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetX = 5;
+            ctx.shadowOffsetY = 5;
+            ctx.fillStyle = "#ecf0f1";
+            ctx.font = "120px " + selectedFont; // استخدام الخط المرفوع
             ctx.textBaseline = "middle";
-            ctx.fillText(currentCuneiform, canvas.width / 2, canvas.height / 2 - 20);
+            ctx.fillText(currentCuneiform, canvas.width / 2, canvas.height / 2);
 
-            // كتابة المقاطع اللاتينية أسفل النص المسماري
-            ctx.font = "30px sans-serif";
+            // إيقاف الظل للنصوص الباقية
+            ctx.shadowColor = "transparent";
+
+            // 5. كتابة المقاطع اللاتينية أسفل النص المسماري
+            ctx.font = "bold 35px sans-serif";
+            ctx.fillStyle = "#e67e22";
+            ctx.fillText(document.getElementById('syllablesResult').innerText, canvas.width / 2, (canvas.height / 2) + 120);
+
+            // 6. اسم الخط المستخدم
+            let fontNameArabic = selectedFont === "Assyrian" ? "الخط الآشوري" : "الخط البابلي";
+            ctx.font = "20px sans-serif";
             ctx.fillStyle = "#7f8c8d";
-            ctx.fillText(document.getElementById('syllablesResult').innerText, canvas.width / 2, (canvas.height / 2) + 80);
+            ctx.fillText("النمط المُستخدَم: " + fontNameArabic, canvas.width / 2, canvas.height - 80);
 
-            // تحويل اللوحة إلى صورة وتحميلها
+            // توليد وتحميل الصورة
             const link = document.createElement('a');
-            link.download = 'cuneiform_name.png';
+            link.download = 'Digital_Documentation_' + document.getElementById('arabicName').value + '.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
         }
