@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>محول الأسماء المسماري - التوثيق الرقمي</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f1ea; /* لون خلفية يشبه الورق القديم */
+            color: #333; 
+            text-align: center; 
+            padding: 50px; 
+        }
+        .container { 
+            background: #fff; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+            max-width: 600px; 
+            margin: 0 auto; 
+            border-top: 5px solid #d35400; /* لون طيني مائل لآثار الرافدين */
+        }
+        h1 { color: #d35400; }
+        input[type="text"] { 
+            padding: 12px; 
+            width: 80%; 
+            font-size: 18px; 
+            border: 2px solid #ccc; 
+            border-radius: 5px; 
+            margin-bottom: 20px; 
+            text-align: center;
+        }
+        button { 
+            padding: 10px 20px; 
+            font-size: 16px; 
+            background-color: #d35400; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin: 5px; 
+            transition: 0.3s;
+        }
+        button:hover { background-color: #e67e22; }
+        .result-box { 
+            margin-top: 30px; 
+            padding: 20px; 
+            background: #f9f9f9; 
+            border-radius: 5px; 
+            border: 2px dashed #ccc; 
+        }
+        .cuneiform-text { 
+            font-size: 50px; 
+            margin: 15px 0; 
+            color: #2c3e50; 
+        }
+        .syllables-text { 
+            font-size: 20px; 
+            color: #7f8c8d; 
+            direction: ltr; 
+            font-weight: bold;
+        }
+        /* هذا الكانفاس مخفي، نستخدمه خلف الكواليس لرسم الصورة */
+        canvas { display: none; } 
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>محول الأسماء المسماري</h1>
+        <p>أدخل أحد الأسماء المدعومة في هذه النسخة التجريبية:<br> <b>(عبدالرحمن، محمد، احمد، علي، عمر، نور)</b></p>
+        
+        <input type="text" id="arabicName" placeholder="اكتب الاسم هنا...">
+        <br>
+        <button onclick="translateToCuneiform()">تحويل إلى مسماري</button>
+        
+        <div id="resultArea" class="result-box" style="display:none;">
+            <h3>التحليل الصوتي (المقاطع):</h3>
+            <div id="syllablesResult" class="syllables-text"></div>
+            
+            <h3>النص المسماري:</h3>
+            <div id="cuneiformResult" class="cuneiform-text"></div>
+            
+            <button onclick="copyText()">نسخ النص 📋</button>
+            <button onclick="downloadPNG()">تحميل كصورة PNG 🖼️</button>
+        </div>
+    </div>
+
+    <canvas id="exportCanvas" width="800" height="400"></canvas>
+
+    <script>
+        // 1. قاموس يربط المقاطع اللاتينية بالرموز المسمارية الحقيقية
+        const cuneiformMap = {
+            "ah": "𒄴", "ma": "𒈠", "ad": "𒀜",
+            "mu": "𒈬", "ha": "𒄩", "am": "𒄠",
+            "ab": "𒀊", "du": "𒁺", "ul": "𒌌", "ra": "𒊏", "an": "𒀭",
+            "a": "𒀀", "li": "𒇷",
+            "u": "𒌋", "ar": "𒅈",
+            "nu": "𒉡", "ur": "𒌫"
+        };
+
+        // 2. خوارزمية التقطيع المبرمجة (عينة للأسماء التجريبية)
+        const nameToSyllables = {
+            "احمد": ["ah", "ma", "ad"],
+            "محمد": ["mu", "ha", "am", "ma", "ad"],
+            "عبدالرحمن": ["ab", "du", "ul", "ra", "ah", "ma", "an"],
+            "علي": ["a", "li"],
+            "عمر": ["u", "ma", "ar"],
+            "نور": ["nu", "ur"]
+        };
+
+        let currentCuneiform = "";
+
+        function translateToCuneiform() {
+            let name = document.getElementById('arabicName').value.trim();
+            let syllables = nameToSyllables[name];
+
+            if (!syllables) {
+                alert("للأسف هذا الاسم غير موجود في القاموس التجريبي المصغر. جرب كتابة: عبدالرحمن، محمد، احمد، نور.");
+                return;
+            }
+
+            // عرض المقاطع اللاتينية
+            let syllablesStr = syllables.join(" - ");
+            document.getElementById('syllablesResult').innerText = syllablesStr;
+
+            // تحويل المقاطع إلى مسماري
+            currentCuneiform = syllables.map(s => cuneiformMap[s]).join(" ");
+            document.getElementById('cuneiformResult').innerText = currentCuneiform;
+
+            // إظهار المربع الخاص بالنتائج
+            document.getElementById('resultArea').style.display = 'block';
+        }
+
+        // دالة نسخ النص
+        function copyText() {
+            navigator.clipboard.writeText(currentCuneiform).then(() => {
+                alert("تم نسخ النص المسماري بنجاح! يمكنك لصقه في أي مكان.");
+            });
+        }
+
+        // دالة توليد وتحميل الصورة (التقنية التي تحدثنا عنها)
+        function downloadPNG() {
+            const canvas = document.getElementById('exportCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // تلوين الخلفية بلون مقارب للورق أو الطين الفاتح
+            ctx.fillStyle = "#f4f1ea";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // إضافة إطار جمالي للصورة
+            ctx.strokeStyle = "#d35400";
+            ctx.lineWidth = 10;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+            // كتابة النص المسماري في المنتصف
+            ctx.fillStyle = "#2c3e50";
+            ctx.font = "80px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(currentCuneiform, canvas.width / 2, canvas.height / 2 - 20);
+
+            // كتابة المقاطع اللاتينية أسفل النص المسماري
+            ctx.font = "30px sans-serif";
+            ctx.fillStyle = "#7f8c8d";
+            ctx.fillText(document.getElementById('syllablesResult').innerText, canvas.width / 2, (canvas.height / 2) + 80);
+
+            // تحويل اللوحة إلى صورة وتحميلها
+            const link = document.createElement('a');
+            link.download = 'cuneiform_name.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
