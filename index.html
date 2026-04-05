@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>منصة التوثيق الرقمي - المسمارية</title>
     <style>
-        /* إضافة الخطوط الخاصة بك هنا */
+        /* الخطوط الخاصة بك */
         @font-face {
             font-family: 'Assyrian';
             src: url('AssyrianFont.ttf'); 
@@ -16,17 +16,19 @@
 
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            background-color: #e9ecef; 
+            background: linear-gradient(135deg, #fdfbfb 0%, #e2d1c3 100%);
+            min-height: 100vh;
             color: #333; 
             text-align: center; 
             padding: 40px; 
+            margin: 0;
         }
         .container { 
             background: #fff; 
             padding: 30px; 
             border-radius: 12px; 
-            box-shadow: 0 8px 20px rgba(0,0,0,0.1); 
-            max-width: 600px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
+            max-width: 650px; 
             margin: 0 auto; 
             border-top: 6px solid #8e44ad;
         }
@@ -48,8 +50,8 @@
         select { width: 35%; cursor: pointer; }
         
         button { 
-            padding: 12px 25px; 
-            font-size: 16px; 
+            padding: 12px 20px; 
+            font-size: 15px; 
             background-color: #2c3e50; 
             color: white; 
             border: none; 
@@ -60,8 +62,10 @@
             font-weight: bold;
         }
         button:hover { background-color: #1a252f; transform: translateY(-2px); }
-        .btn-download { background-color: #e67e22; }
-        .btn-download:hover { background-color: #d35400; }
+        .btn-download-bg { background-color: #e67e22; }
+        .btn-download-bg:hover { background-color: #d35400; }
+        .btn-download-clear { background-color: #27ae60; }
+        .btn-download-clear:hover { background-color: #2ecc71; }
 
         .result-box { 
             margin-top: 25px; 
@@ -74,8 +78,6 @@
             font-size: 60px; 
             margin: 20px 0; 
             color: #2c3e50; 
-            /* الخط الافتراضي قبل الاختيار */
-            font-family: 'Assyrian', sans-serif; 
         }
         .syllables-text { 
             font-size: 22px; 
@@ -89,12 +91,13 @@
 </head>
 <body>
     <div class="container">
-        <h1>مُوَلِّد الأسماء المسمارية</h1>
-        <p>اختر الخط واكتب اسماً (الأسماء المدعومة للتجربة: عبدالرحمن، محمد، احمد، علي، عمر، نور)</p>
+        <h1>مُوَلِّد الأسماء المسمارية الشامل</h1>
+        <p>اكتب <b>أي اسم عربي</b> وسيقوم المحرك الذكي بتحليله وتحويله تلقائياً</p>
         
         <div class="controls">
             <input type="text" id="arabicName" placeholder="اكتب الاسم هنا...">
             <select id="fontSelector" onchange="updateFont()">
+                <option value="Sumerian">الخط السومري (الأساسي)</option>
                 <option value="Assyrian">الخط الآشوري</option>
                 <option value="Babylonian">الخط البابلي</option>
             </select>
@@ -107,44 +110,134 @@
             <div id="cuneiformResult" class="cuneiform-text"></div>
             
             <button onclick="copyText()">نسخ النص 📋</button>
-            <button class="btn-download" onclick="downloadPNG()">تحميل البطاقة الرقمية 🖼️</button>
+            <br><br>
+            <button class="btn-download-bg" onclick="downloadPNG(false)">تحميل صورة بخلفية 🖼️</button>
+            <button class="btn-download-clear" onclick="downloadPNG(true)">تحميل صورة مفرغة (شفافة) 🔲</button>
         </div>
     </div>
 
-    <canvas id="exportCanvas" width="1000" height="600"></canvas>
+    <canvas id="exportCanvas" width="3000" height="1800"></canvas>
 
     <script>
+        // القاموس الشامل للمقاطع المسمارية المتاحة
         const cuneiformMap = {
-            "ah": "𒄴", "ma": "𒈠", "ad": "𒀜",
-            "mu": "𒈬", "ha": "𒄩", "am": "𒄠",
-            "ab": "𒀊", "du": "𒁺", "ul": "𒌌", "ra": "𒊏", "an": "𒀭",
-            "a": "𒀀", "li": "𒇷",
-            "u": "𒌋", "ar": "𒅈",
-            "nu": "𒉡", "ur": "𒌫"
+            "a": "𒀀", "i": "𒄿", "u": "𒌋",
+            "ba": "𒁀", "bi": "𒁉", "bu": "𒁍", "ab": "𒀊",
+            "ta": "𒋫", "ti": "𒋾", "tu": "𒌅", "at": "𒀜",
+            "sa": "𒊓", "si": "𒋛", "su": "𒋢", "as": "𒀸",
+            "ga": "𒂵", "gi": "𒄀", "gu": "𒄖",
+            "ha": "𒄩", "hi": "𒄭", "hu": "𒄷", "ah": "𒄴",
+            "da": "𒁕", "di": "𒁲", "du": "𒁺", "ad": "𒀜",
+            "za": "𒍝", "zi": "𒍣", "zu": "𒍪",
+            "ra": "𒊏", "ri": "𒊑", "ru": "𒊒", "ar": "𒅈",
+            "sha": "𒊭", "shi": "𒅆", "shu": "𒋗", "ash": "𒀸",
+            "pa": "𒉺", "pi": "𒉿", "pu": "𒁍",
+            "ka": "𒅗", "ki": "𒆠", "ku": "𒆪",
+            "la": "𒆷", "li": "𒇷", "lu": "𒇻", "al": "𒀠",
+            "ma": "𒈠", "mi": "𒈪", "mu": "𒈬", "am": "𒄠",
+            "na": "𒈾", "ni": "𒉌", "nu": "𒉡", "an": "𒀭",
+            "wa": "𒉿", "ya": "𒅀", "yi": "ᔨ", "yu": "ᔪ"
         };
 
-        const nameToSyllables = {
+        // استثناءات لأسماء محددة لتظهر بدقة تاريخية عالية (اختياري)
+        const perfectNamesOverrides = {
             "احمد": ["ah", "ma", "ad"],
             "محمد": ["mu", "ha", "am", "ma", "ad"],
             "عبدالرحمن": ["ab", "du", "ul", "ra", "ah", "ma", "an"],
-            "علي": ["a", "li"],
             "عمر": ["u", "ma", "ar"],
-            "نور": ["nu", "ur"]
+            "نور": ["nu", "ur"],
+            "علي": ["a", "li"]
         };
 
         let currentCuneiform = "";
 
-        function updateFont() {
+        // محرك التقطيع الذكي
+        function analyzeArabicName(arabicText) {
+            let name = arabicText.trim();
+            if (!name) return [];
+
+            // التحقق مما إذا كان الاسم موجوداً في قائمة الاستثناءات الدقيقة
+            if (perfectNamesOverrides[name]) {
+                return perfectNamesOverrides[name];
+            }
+
+            let syllables = [];
+            // إزالة المسافات للتحليل المتصل
+            name = name.replace(/\s+/g, '');
+
+            for (let i = 0; i < name.length; i++) {
+                let char = name[i];
+                let nextChar = name[i + 1] || '';
+                let syllable = "";
+
+                // تحديد المقطع الأساسي لكل حرف عربي
+                switch (char) {
+                    case 'ا': case 'أ': case 'إ': case 'آ': case 'ع': case 'غ': case 'ؤ': case 'ئ':
+                        syllable = (i === 0) ? "a" : ""; // الألف في بداية الكلمة
+                        break;
+                    case 'ب': syllable = "ba"; break;
+                    case 'ت': case 'ط': syllable = "ta"; break;
+                    case 'ث': case 'س': case 'ص': syllable = "sa"; break;
+                    case 'ج': syllable = "ga"; break; // الجيم تتحول لـ ga
+                    case 'ح': case 'خ': case 'ه': case 'ة': syllable = "ha"; break;
+                    case 'د': case 'ض': syllable = "da"; break;
+                    case 'ذ': case 'ز': case 'ظ': syllable = "za"; break;
+                    case 'ر': syllable = "ra"; break;
+                    case 'ش': syllable = "sha"; break;
+                    case 'ف': syllable = "pa"; break; // الفاء تتحول لـ pa
+                    case 'ق': case 'ك': syllable = "ka"; break;
+                    case 'ل': syllable = "la"; break;
+                    case 'م': syllable = "ma"; break;
+                    case 'ن': syllable = "na"; break;
+                    case 'و': syllable = "wa"; break;
+                    case 'ي': case 'ى': syllable = "ya"; break;
+                    default: syllable = "";
+                }
+
+                // دمج حرف العلة الذي يليه (ي، و) لتغيير حركة المقطع
+                if (syllable.length === 2 && syllable.endsWith("a")) {
+                    let baseConsonant = syllable.charAt(0);
+                    if (nextChar === 'ي' || nextChar === 'ى') {
+                        syllable = baseConsonant + "i"; 
+                        i++; // تخطي الحرف التالي لأنه اندمج
+                    } else if (nextChar === 'و') {
+                        syllable = baseConsonant + "u";
+                        i++; // تخطي الحرف التالي
+                    }
+                }
+
+                // إضافة المقطع إذا كان صالحاً وموجوداً في القاموس
+                if (syllable && cuneiformMap[syllable]) {
+                    syllables.push(syllable);
+                } else if (char === 'ا' && i > 0) {
+                    // تجاهل ألف المد في وسط الكلمة لتجنب التكرار غير المرغوب
+                }
+            }
+            return syllables;
+        }
+
+        function getFontFamily() {
             let selectedFont = document.getElementById('fontSelector').value;
-            document.getElementById('cuneiformResult').style.fontFamily = selectedFont + ", sans-serif";
+            return selectedFont === "Sumerian" ? "sans-serif" : selectedFont;
+        }
+
+        function updateFont() {
+            document.getElementById('cuneiformResult').style.fontFamily = getFontFamily();
         }
 
         function translateToCuneiform() {
-            let name = document.getElementById('arabicName').value.trim();
-            let syllables = nameToSyllables[name];
+            let name = document.getElementById('arabicName').value;
+            
+            if (!name.trim()) {
+                alert("يرجى كتابة اسم أولاً!");
+                return;
+            }
 
-            if (!syllables) {
-                alert("الاسم غير موجود في القاموس التجريبي.");
+            // استخدام المحرك الذكي الجديد
+            let syllables = analyzeArabicName(name);
+
+            if (syllables.length === 0) {
+                alert("تعذر تحليل هذا الاسم، يرجى كتابته بالأحرف العربية الصحيحة.");
                 return;
             }
 
@@ -155,7 +248,7 @@
             document.getElementById('cuneiformResult').innerText = currentCuneiform;
 
             document.getElementById('resultArea').style.display = 'block';
-            updateFont(); // تحديث الخط فوراً
+            updateFont();
         }
 
         function copyText() {
@@ -164,59 +257,74 @@
             });
         }
 
-        function downloadPNG() {
+        function downloadPNG(isTransparent) {
             const canvas = document.getElementById('exportCanvas');
             const ctx = canvas.getContext('2d');
-            let selectedFont = document.getElementById('fontSelector').value;
+            let fontName = getFontFamily();
 
-            // 1. رسم خلفية متدرجة أنيقة (تشبه العرض المتحفي الرقمي)
-            let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-            gradient.addColorStop(0, "#1e272e");
-            gradient.addColorStop(1, "#2f3640");
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // 2. رسم إطار داخلي ذهبي/نحاسي
-            ctx.strokeStyle = "#c0392b";
-            ctx.lineWidth = 4;
-            ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
-            ctx.strokeStyle = "#e67e22";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(50, 50, canvas.width - 100, canvas.height - 100);
+            if (!isTransparent) {
+                let gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                gradient.addColorStop(0, "#1e272e");
+                gradient.addColorStop(1, "#2f3640");
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // 3. كتابة ترويسة التوثيق الرقمي
-            ctx.fillStyle = "#95a5a6";
-            ctx.font = "24px 'Segoe UI', Tahoma, sans-serif";
+                ctx.strokeStyle = "#c0392b";
+                ctx.lineWidth = 15;
+                ctx.strokeRect(100, 100, canvas.width - 200, canvas.height - 200);
+                ctx.strokeStyle = "#e67e22";
+                ctx.lineWidth = 8;
+                ctx.strokeRect(130, 130, canvas.width - 260, canvas.height - 260);
+
+                ctx.fillStyle = "#95a5a6";
+                ctx.font = "60px 'Segoe UI', Tahoma, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("سِجِلّ التوثيق الرقمي للمسماريات", canvas.width / 2, 250);
+            }
+
+            let baseFontSize = 450; 
+            ctx.font = baseFontSize + "px " + fontName;
+            
+            let maxWidth = canvas.width - 400; 
+            while (ctx.measureText(currentCuneiform).width > maxWidth && baseFontSize > 100) {
+                baseFontSize -= 20;
+                ctx.font = baseFontSize + "px " + fontName;
+            }
+
             ctx.textAlign = "center";
-            ctx.fillText("سِجِلّ التوثيق الرقمي للمسماريات", canvas.width / 2, 100);
-
-            // 4. كتابة النص المسماري بالخط الذي اختاره المستخدم مع تأثير ظل
-            ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
-            ctx.shadowBlur = 15;
-            ctx.shadowOffsetX = 5;
-            ctx.shadowOffsetY = 5;
-            ctx.fillStyle = "#ecf0f1";
-            ctx.font = "120px " + selectedFont; // استخدام الخط المرفوع
             ctx.textBaseline = "middle";
+            
+            if (!isTransparent) {
+                ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+                ctx.shadowBlur = 30;
+                ctx.shadowOffsetX = 10;
+                ctx.shadowOffsetY = 10;
+                ctx.fillStyle = "#ecf0f1"; 
+            } else {
+                ctx.shadowColor = "transparent";
+                ctx.fillStyle = "#2c3e50"; 
+            }
+            
             ctx.fillText(currentCuneiform, canvas.width / 2, canvas.height / 2);
-
-            // إيقاف الظل للنصوص الباقية
             ctx.shadowColor = "transparent";
 
-            // 5. كتابة المقاطع اللاتينية أسفل النص المسماري
-            ctx.font = "bold 35px sans-serif";
-            ctx.fillStyle = "#e67e22";
-            ctx.fillText(document.getElementById('syllablesResult').innerText, canvas.width / 2, (canvas.height / 2) + 120);
+            ctx.font = "bold 90px sans-serif";
+            ctx.fillStyle = isTransparent ? "#c0392b" : "#e67e22";
+            ctx.fillText(document.getElementById('syllablesResult').innerText, canvas.width / 2, (canvas.height / 2) + 350);
 
-            // 6. اسم الخط المستخدم
-            let fontNameArabic = selectedFont === "Assyrian" ? "الخط الآشوري" : "الخط البابلي";
-            ctx.font = "20px sans-serif";
-            ctx.fillStyle = "#7f8c8d";
-            ctx.fillText("النمط المُستخدَم: " + fontNameArabic, canvas.width / 2, canvas.height - 80);
+            if (!isTransparent) {
+                let selectedVal = document.getElementById('fontSelector').value;
+                let fontNameArabic = selectedVal === "Assyrian" ? "الخط الآشوري" : (selectedVal === "Babylonian" ? "الخط البابلي" : "الخط السومري");
+                ctx.font = "50px sans-serif";
+                ctx.fillStyle = "#7f8c8d";
+                ctx.fillText("النمط المُستخدَم: " + fontNameArabic, canvas.width / 2, canvas.height - 200);
+            }
 
-            // توليد وتحميل الصورة
             const link = document.createElement('a');
-            link.download = 'Digital_Documentation_' + document.getElementById('arabicName').value + '.png';
+            let safeName = document.getElementById('arabicName').value.trim().replace(/\s+/g, '_');
+            link.download = 'Digital_Documentation_' + (isTransparent ? 'Transparent_' : '') + safeName + '.png';
             link.href = canvas.toDataURL('image/png');
             link.click();
         }
